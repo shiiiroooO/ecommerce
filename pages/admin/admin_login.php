@@ -1,14 +1,10 @@
 <?php
 session_start();
-require_once 'includes/db.php';
+require_once '../../includes/db.php';
 
-// If already logged in as admin or staff, redirect appropriately
+// If already logged in as admin, redirect to dashboard
 if (isset($_SESSION['admin'])) {
-    header('Location: pages/admin/dashboard.php');
-    exit;
-}
-if (isset($_SESSION['staff'])) {
-    header('Location: pages/staff/order_management.php');
+    header('Location: dashboard.php');
     exit;
 }
 
@@ -24,41 +20,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $db = Database::getInstance()->getConnection();
-            $user = null;
-            $role = null;
-
-            // Check admin table first
+            
+            // Check admin table
             $stmt = $db->prepare("SELECT * FROM admin WHERE username = ?");
             $stmt->execute([$username]);
             $user = $stmt->fetch();
-            if ($user) {
-                $role = 'admin';
-            } else {
-                // Check staff table
-                $stmt = $db->prepare("SELECT * FROM staff WHERE username = ?");
-                $stmt->execute([$username]);
-                $user = $stmt->fetch();
-                if ($user) {
-                    $role = 'staff';
-                }
-            }
-
+            
             if ($user && password_verify($password, $user['password_hash'])) {
-                if ($role === 'admin') {
-                    $_SESSION['admin'] = [
-                        'admin_id' => $user['admin_id'],
-                        'username' => $user['username'],
-                        'email' => $user['email']
-                    ];
-                    header("Location: pages/admin/dashboard.php");
-                } else {
-                    $_SESSION['staff'] = [
-                        'staff_id' => $user['staff_id'],
-                        'username' => $user['username'],
-                        'email' => $user['email']
-                    ];
-                    header("Location: pages/staff/order_management.php");
-                }
+                $_SESSION['admin'] = [
+                    'admin_id' => $user['admin_id'],
+                    'username' => $user['username'],
+                    'email' => $user['email']
+                ];
+                header('Location: dashboard.php');
                 exit;
             } else {
                 $error = 'Invalid username or password';
@@ -74,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Admin Portal</title>
+    <title>Admin & Staff Portal</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * {
@@ -89,9 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             position: relative;
-            overflow: hidden;
+            padding: 20px 0;
+            overflow-y: auto;
         }
 
         /* Animated background elements */
@@ -352,7 +327,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .footer-links {
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             margin-top: 25px;
             gap: 10px;
             flex-wrap: wrap;
@@ -440,7 +415,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="container">
         <!-- Welcome Section -->
         <div class="welcome-section">
-            <h1>Welcome Back</h1>
+            <h1>Admin Portal</h1>
             <p>Manage your business with our comprehensive admin and staff management system.</p>
             <ul class="features">
                 <li><i class="fas fa-users-cog"></i> Staff Management</li>
@@ -457,8 +432,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="logo-icon">
                     <i class="fas fa-shield-alt"></i>
                 </div>
-                <h2>Portal Login</h2>
-                <p>Admin Access</p>
+                <h2>Secure Login</h2>
+                <p>Admin & Staff Access</p>
             </div>
 
             <?php if (!empty($error)): ?>
@@ -497,6 +472,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </button>
             </form>
 
+            <div class="footer-links">
+                <a href="pages/admin/login.php">
+                    <i class="fas fa-user-shield"></i> Staff Login
+                </a>
+            </div>
         </div>
     </div>
 </body>
